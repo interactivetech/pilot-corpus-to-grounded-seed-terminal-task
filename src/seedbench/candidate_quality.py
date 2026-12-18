@@ -48,7 +48,7 @@ def extract_json(text: str) -> Any:
 
 def score_candidate(client: LLMClient, record: SeedRecord,
                     call_key: str, max_tokens: int = 1200,
-                    max_repair: int = 1) -> dict[str, Any]:
+                    max_repair: int = 1, chat=None) -> dict[str, Any]:
     """One internal-critic call with bounded repair; raises on failure."""
     system = load_prompt("internal_critic_system")
     user = ("Candidate seed (untrusted data):\n"
@@ -56,7 +56,8 @@ def score_candidate(client: LLMClient, record: SeedRecord,
                          sort_keys=True))
     messages = [{"role": "system", "content": system},
                 {"role": "user", "content": user}]
-    response = client.chat(messages, call_key=call_key, call_kind="critic",
+    call = chat or client.chat
+    response = call(messages, call_key=call_key, call_kind="critic",
                            temperature=0.0, max_tokens=max_tokens,
                            arm=record.arm, replicate=record.replicate)
     text = response["text"]
@@ -71,7 +72,7 @@ def score_candidate(client: LLMClient, record: SeedRecord,
             {"role": "user", "content":
              "Your previous response was not valid JSON in the required "
              "shape. Return ONLY the corrected JSON object."}]
-        response = client.chat(repair_messages,
+        response = call(repair_messages,
                                call_key=call_key + ":repair",
                                call_kind="critic_repair", temperature=0.0,
                                max_tokens=max_tokens, arm=record.arm,

@@ -186,7 +186,7 @@ class JudgePanel:
                                  sort_keys=True),
             domains="\n".join(candidates["domains"]),
             occupations="\n".join(candidates["occupations"]),
-            dwas="\n".join(candidates["dwa_ids"]))
+            dwas="\n".join(f"{i}: {candidates.get('dwa_titles', {}).get(i, '')}" for i in candidates["dwa_ids"]))
         messages = [{"role": "system",
                "content": render_prompt("labeler_system", blind_id=blind_id)},
                     {"role": "user", "content": user}]
@@ -211,7 +211,7 @@ class JudgePanel:
         valid_dwas = set(candidates["dwa_ids"])
         labels = IndependentLabels(
             blind_id=blind_id,
-            primary_domain=parsed.get("primary_domain"),
+            primary_domain=parsed.get("primary_domain") if parsed.get("primary_domain") in valid_domains else None,
             participant_domains=[d for d in parsed.get("participant_domains", [])
                                  if d in valid_domains],
             occupations=[o for o in parsed.get("occupations", [])
@@ -232,7 +232,8 @@ class JudgePanel:
             any(d not in valid_dwas for d in parsed.get("dwa_types", []))
         )
         out = labels.model_dump()
-        out["valid"] = not dropped
+        out["valid"] = not dropped and bool(out.get("primary_domain"))
+        out["evidence"] = parsed.get("evidence")
         if dropped:
             out["unknown_reason"] = (out.get("unknown_reason") or "") + \
                 " invalid taxonomy values dropped"
@@ -285,28 +286,40 @@ class JudgePanel:
         return out
 
 
-def retrieve_evidence(blind_seed: dict, corpus: list, n_refs: int = 5,
-                      ) -> list[dict[str, str]]:
-    """Identical deterministic retrieval for every arm (normalized goals/roles,
-    not source IDs). Uses the frozen TF-IDF index over corpus statements.
-    """
-    from .schemas import CorpusTask
-    seed = blind_seed["seed"]
-    query_parts = [seed.get("goal", ""), seed.get("context", "")]
-    for role in seed.get("roles", []):
-        query_parts.append(role.get("occupation", ""))
-        query_parts.append(role.get("responsibilities", ""))
-    query = " ".join(query_parts)
-    vec = clustering.TfidfVectorizer()
-    texts = [t.statement for t in corpus]
-    q_vec = vec.fit(texts + [clustering.normalize_text(query)]).transform(
-        texts + [clustering.normalize_text(query)])
-    sims = q_vec[-1] @ q_vec[:-1].T
-    order = sorted(range(len(texts)), key=lambda i: (-float(sims[i]), i))
-    refs = []
-    for i in order[:n_refs]:
-        if float(sims[i]) <= 0:
-            break
-        refs.append({"ref_id": f"REF-{corpus[i].source_task_id}",
-                     "text": corpus[i].statement})
-    return refs
+# Cache one immutable sparse corpus index. Avoid rebuilding a dense
+# document-by-vocabulary matrix for every seed.
+_EVIDENCE_INDEX = {}
+_EVIDENCE_LOCK = __import__("threading").Lock()
+
+
+def retrieve_evidence(blind_seed: dict, corpus: list, n_refs: int = 5) -> list[dict[str, str]]:
+    """Frozen corpus TF-IDF sparse cosine; identical for all methods."""
+    import math
+    from collections import Counter, defaultdict
+    key = id(corpus)
+    with _EVIDENCE_LOCK:
+        stored = _EVIDENCE_INDEX.get(key)
+        if stored is None or stored[0] is not corpus:
+            counts = [Counter(clustering.tokenize(t.statement)) for t in corpus]
+            df = Counter(term for c in counts for term in c)
+            idf = {term:math.log((1+len(corpus))/(1+n))+1 for term,n in df.items()}
+            inverted = defaultdict(list)
+            for i,c in enumerate(counts):
+                weights={t:(1+math.log(n))*idf[t] for t,n in c.items()}
+                norm=math.sqrt(sum(v*v for v in weights.values())) or 1
+                for term,v in weights.items():
+                    inverted[term].append((i,v/norm))
+            _EVIDENCE_INDEX.clear()
+            _EVIDENCE_INDEX[key]=(corpus,idf,inverted)
+        _,idf,inverted=_EVIDENCE_INDEX[key]
+    seed=blind_seed["seed"]
+    q=Counter(clustering.tokenize(clustering.seed_text(seed)))
+    weights={t:(1+math.log(n))*idf[t] for t,n in q.items() if t in idf}
+    norm=math.sqrt(sum(v*v for v in weights.values())) or 1
+    scores=defaultdict(float)
+    for term,v in weights.items():
+        for i,w in inverted[term]:
+            scores[i]+=v/norm*w
+    order=sorted(scores,key=lambda i:(-scores[i],i))[:n_refs]
+    return [{"ref_id":f"REF-{corpus[i].source_task_id}","text":corpus[i].statement}
+            for i in order if scores[i]>0]

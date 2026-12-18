@@ -59,7 +59,11 @@ def test_freeze_locks_config_and_prompts(tmp_path, monkeypatch):
     # second freeze refused (immutable)
     with pytest.raises(FileExistsError):
         write_freeze(run_dir, cfg_path)
-    # validation passes for unchanged config
+    with pytest.raises(ValueError, match="researcher approval"):
+        manifest_mod.validate_freeze(run_dir, cfg_path)
+    # Test explicit simulated approval, not a real run.
+    freeze["researcher_approved"] = True
+    (run_dir / "FREEZE.json").write_text(json.dumps(freeze))
     manifest_mod.validate_freeze(run_dir, cfg_path)
     # config change after freeze -> refused
     cfg_path.write_text("experiment_id: t\nreplicates: 2\n")

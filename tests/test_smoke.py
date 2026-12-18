@@ -103,3 +103,21 @@ def test_no_judge_feedback_into_generation(mock_run):
                (run_dir / "private" / "blind_mapping.jsonl").read_text()
                .splitlines() if line.strip()]
     assert len({m["blind_id"] for m in mapping}) == len(mapping)
+
+def test_paired_and_fixed_pool_studies(mock_run, tmp_path):
+    rc, run_dir = mock_run
+    assert rc == 0
+    config = tmp_path / "mock_smoke.yaml"
+    for study in ("1a", "1b"):
+        out = tmp_path / study
+        args = ["experiment-" + study, "--config", str(config),
+                "--source-run", str(run_dir), "--output", str(out),
+                "--limit-per-replicate", "2", "--slots", "1", "--mock"]
+        assert cli.main(args) == 0
+        frozen = json.loads((out / "selection_freeze.json").read_text())
+        assert len(frozen["decisions"]) == (4 if study == "1a" else 6)
+        assert (out / "judgments.json").exists()
+        assert "MOCK" in (out / "report.html").read_text()
+        assert (out / "seed_metrics.csv").exists()
+        assert cli.main(args + ["--resume"]) == 0
+        assert frozen == json.loads((out / "selection_freeze.json").read_text())

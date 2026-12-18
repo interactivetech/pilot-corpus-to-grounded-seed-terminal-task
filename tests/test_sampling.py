@@ -109,3 +109,11 @@ def test_deterministic_tie_resolution():
         3, 0.6, weights, emb, labels, rng_seed=99)
     assert [c.candidate_id for c in s1] == ["c0", "c1", "c2"]
     assert [c.candidate_id for c in s2] == [c.candidate_id for c in s1]
+def test_quality_is_already_normalized():
+    c = make_candidate("high", 0, internal=0.9)
+    selected, _ = sampling.quality_gated_select(
+        [c], 1, 0.60, {"quality_weight": 0.5, "coverage_weight": 0.35,
+        "novelty_weight": 0.15}, {"high": np.array([1.0, 0.0])},
+        {"high": {"domain": ["D"], "dwa": ["W"]}}, 1)
+    assert len(selected) == 1
+    assert abs(selected[0].selection_components["quality"] - 0.9) < 1e-9

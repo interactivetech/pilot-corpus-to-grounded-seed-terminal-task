@@ -166,6 +166,9 @@ def cmd_run(args: argparse.Namespace) -> int:
     run_type_file = run_dir / "RUN_TYPE"
     if run_type_file.exists():
         run_type = run_type_file.read_text().strip()
+        if (run_type == "mock") != args.mock:
+            print("run refused: cannot mix mock and live artifacts", file=sys.stderr)
+            return 2
     else:
         run_type = ("mock" if args.mock else
                     "smoke" if args.smoke else
@@ -534,6 +537,9 @@ def main(argv: Optional[list[str]] = None) -> int:
         p.add_argument("--config", required=True)
         p.set_defaults(func=lambda a, s=stage: cmd_stage(a, s))
 
+    from . import studies
+    studies.add_parser(sub, "1a")
+    studies.add_parser(sub, "1b")
     args = parser.parse_args(argv)
     try:
         return args.func(args)

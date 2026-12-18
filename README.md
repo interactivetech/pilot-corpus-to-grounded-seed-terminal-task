@@ -1,28 +1,11 @@
-# Multi-agent professional task seed benchmark — Experiment 1
+# Multi-agent professional task seed benchmark
 
-Starter repository for the first, seed-level study: does a corpus-grounded, taxonomy-guided, quality-aware workflow pipeline produce better multi-agent professional terminal-task seeds than LLM-only generation?
-
-**This repository is deliberately a scaffold. Every Python file is empty.** The coding agent must implement the specification before running anything. The actual O*NET and AI4Work source data are bundled under data/raw/. No model calls or experiment results are included.
+A seed-level research project testing corpus-grounded and taxonomy-guided generation versus LLM-only generation. The original pilot is historical and is not confirmatory evidence.
 
 ## Start here
-1. Give your local coding agent `AGENTS.md` and `docs/EXPERIMENT_1.md`.
-2. Read `docs/IMPLEMENTATION.md` for module contracts, data schemas, and acceptance tests.
-3. Copy `.env.example` to `.env` locally and fill in the Qwen generation endpoint (or configure the existing DeepSeek harness adapter). The judge base URL is prefilled; confirm its advertised model ID locally. Do not commit credentials.
-4. Install the intended dependencies after the agent creates packaging metadata; run fully offline mock tests first.
-5. Verify bundled source hashes and run a smoke test; then a small pilot, including judge agreement and rubric calibration. Freeze prompts, thresholds, configs and evaluation plan before the confirmatory runs.
-6. Compare held-out seed quality, quality pass yield and diversity; do not construct terminal environments or run multi-agent solvers in this experiment.
+- [Run Experiment 1A and 1B](docs/EXPERIMENT_1A_1B.md): complete local commands, paired grounding study, fixed-pool selection study, artifact/report formats.
+- [Original experimental protocol](docs/EXPERIMENT_1.md)
+- [Original pilot report](reports/EXPERIMENT_1_PILOT_COMPARISON.md)
+- [Source data instructions](docs/SOURCES.md)
 
-The intended commands (not yet implemented) are listed in the implementation guide.
-
-## Directory map
-- `src/seedbench/`: empty implementation modules.
-- `tests/`: empty test modules.
-- `configs/`: draft pilot and confirmatory settings.
-- `prompts/`: prompt-authoring specifications (freeze and hash actual prompts before confirmatory runs).
-- `docs/`: scientific protocol, source acquisition and implementation instructions.
-- `data/raw/`: bundled original O*NET 30.0 and AI4Work files, verified source manifest, and data README.
-- `data/processed/`: derived tables only; do not modify source files.
-- `runs/`, `reports/`: immutable run artifacts and final analysis.
-- `.env.example`: credential-free configuration template.
-
-Primary comparison: full pipeline E versus strong direct LLM baseline A. Planner B and ablations C/D help explain whether improvements come from taxonomy, corpus or selection. This is a **seed-level** experiment: it estimates potential, not proof that an environment truly requires multiple agents.
+Keep your original untracked data/raw and .env locally. Run tests and ingest first. Use Qwen for generation/critique and DeepSeek only for independent blind judging. The v2 pilot uses a new run ID. Both studies can reuse the original cached pilot without modifying it. Results are written locally under runs/ and have HTML and machine-readable artifacts.
