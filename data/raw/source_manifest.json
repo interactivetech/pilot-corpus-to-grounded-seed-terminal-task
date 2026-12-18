@@ -1,0 +1,181 @@
+{
+  "sources": [
+    {
+      "path": "data/raw/ai4work/README.md",
+      "bytes": 3162,
+      "sha256": "faf73254b6cfce6027521697077cb455608d1ffdcd921aa55a83dc71d5c34140",
+      "source": "AI4Work public GitHub repository",
+      "source_url": "https://github.com/zorazrw/ai4work-resources/blob/main/real_work/README.md",
+      "git_blob_sha": "c189a7e5ea8c7dcb171841f3fccfd947fd093ef0",
+      "git_tree_sha": "095db006debf83f2bbda2631964bd1b4c81190ad",
+      "kind": "original"
+    },
+    {
+      "path": "data/raw/ai4work/digital_task_annotation.tsv",
+      "bytes": 6153671,
+      "sha256": "861ddd33ac0100eecada8b7eb496d856ea8ffa50db464b70a23ecc2f0b2eee9e",
+      "source": "Derived TSV export of AI4Work digital_task_annotation.xlsx; no labels changed",
+      "kind": "convenience_export"
+    },
+    {
+      "path": "data/raw/ai4work/digital_task_annotation.xlsx",
+      "bytes": 2362047,
+      "sha256": "01ee0ea4c9f5530240f25b5af9fa5df6218e429733e0f49914d6f501ac28167f",
+      "source": "AI4Work public GitHub repository",
+      "source_url": "https://github.com/zorazrw/ai4work-resources/blob/main/real_work/employment/digital_task_annotation.xlsx",
+      "git_blob_sha": "561772d3c89c1d05ca7a6cdb4826935b04f7d1a1",
+      "git_tree_sha": "095db006debf83f2bbda2631964bd1b4c81190ad",
+      "kind": "original"
+    },
+    {
+      "path": "data/raw/ai4work/taxonomy_domain.json",
+      "bytes": 229695,
+      "sha256": "9fae42083c46b76cfd687b394e9de33250f2adac5b38c072b00d0f06989cc56c",
+      "source": "AI4Work public GitHub repository",
+      "source_url": "https://github.com/zorazrw/ai4work-resources/blob/main/real_work/taxonomy/taxonomy_domain.json",
+      "git_blob_sha": "073b4671d100a2b4cef6dba38685e1dab47a72e0",
+      "git_tree_sha": "095db006debf83f2bbda2631964bd1b4c81190ad",
+      "kind": "original"
+    },
+    {
+      "path": "data/raw/ai4work/taxonomy_skill.json",
+      "bytes": 245097,
+      "sha256": "cce8026e2ed71871041fb1c0f108fe78cd6c782857471ad5dee3acf597fbcf4e",
+      "source": "AI4Work public GitHub repository",
+      "source_url": "https://github.com/zorazrw/ai4work-resources/blob/main/real_work/taxonomy/taxonomy_skill.json",
+      "git_blob_sha": "0230e7112e80386b2d7346891a93ee20cacd5fe8",
+      "git_tree_sha": "095db006debf83f2bbda2631964bd1b4c81190ad",
+      "kind": "original"
+    },
+    {
+      "path": "data/raw/onet/core/Content Model Reference.txt",
+      "bytes": 91526,
+      "sha256": "63773c0c4a8f7579c6e7c1ab12025cb73a0219c90962a9ca3233331c0bc39fd3",
+      "source": "O*NET 30.0 August 2025 text release",
+      "source_url": "https://www.onetcenter.org/dl_files/database/db_30_0_text.zip",
+      "license": "CC BY 4.0",
+      "kind": "exact_extracted_member"
+    },
+    {
+      "path": "data/raw/onet/core/DWA Reference.txt",
+      "bytes": 187201,
+      "sha256": "62b95bb1cfe9d89e3b18ea5522108835e535fab3d10168acbaef16e1e783bd82",
+      "source": "O*NET 30.0 August 2025 text release",
+      "source_url": "https://www.onetcenter.org/dl_files/database/db_30_0_text.zip",
+      "license": "CC BY 4.0",
+      "kind": "exact_extracted_member"
+    },
+    {
+      "path": "data/raw/onet/core/IWA Reference.txt",
+      "bytes": 22956,
+      "sha256": "21aea17a4ac775fc2a4e3cae359a681f001f1696692af80c993dffcb764503cf",
+      "source": "O*NET 30.0 August 2025 text release",
+      "source_url": "https://www.onetcenter.org/dl_files/database/db_30_0_text.zip",
+      "license": "CC BY 4.0",
+      "kind": "exact_extracted_member"
+    },
+    {
+      "path": "data/raw/onet/core/Occupation Data.txt",
+      "bytes": 265794,
+      "sha256": "63e6029d3d30ff5c7cf39b5304a733b77a409e01c65ae7095fe92f6d18d74a66",
+      "source": "O*NET 30.0 August 2025 text release",
+      "source_url": "https://www.onetcenter.org/dl_files/database/db_30_0_text.zip",
+      "license": "CC BY 4.0",
+      "kind": "exact_extracted_member"
+    },
+    {
+      "path": "data/raw/onet/core/Read Me.txt",
+      "bytes": 512,
+      "sha256": "a0bdf0e6929e76e1698fafd19bd7fb40bd519dacdddff6af55a4fd6e80e9b02c",
+      "source": "O*NET 30.0 August 2025 text release",
+      "source_url": "https://www.onetcenter.org/dl_files/database/db_30_0_text.zip",
+      "license": "CC BY 4.0",
+      "kind": "exact_extracted_member"
+    },
+    {
+      "path": "data/raw/onet/core/Related Occupations.txt",
+      "bytes": 716310,
+      "sha256": "0a47ee591213b75c30ac07848609707ffd8a5d2a3993065fd6d2a5d1c6a853da",
+      "source": "O*NET 30.0 August 2025 text release",
+      "source_url": "https://www.onetcenter.org/dl_files/database/db_30_0_text.zip",
+      "license": "CC BY 4.0",
+      "kind": "exact_extracted_member"
+    },
+    {
+      "path": "data/raw/onet/core/Scales Reference.txt",
+      "bytes": 861,
+      "sha256": "d7cc3862ee6b90d413f4c13458aa91f63a8a967fea1932774622de1383c78d2c",
+      "source": "O*NET 30.0 August 2025 text release",
+      "source_url": "https://www.onetcenter.org/dl_files/database/db_30_0_text.zip",
+      "license": "CC BY 4.0",
+      "kind": "exact_extracted_member"
+    },
+    {
+      "path": "data/raw/onet/core/Task Ratings.txt",
+      "bytes": 11915292,
+      "sha256": "01e9812b38cbdeaa7e18f6a4b8f016e94b2ecc59e833f3cbab75fbbf07e42f7b",
+      "source": "O*NET 30.0 August 2025 text release",
+      "source_url": "https://www.onetcenter.org/dl_files/database/db_30_0_text.zip",
+      "license": "CC BY 4.0",
+      "kind": "exact_extracted_member"
+    },
+    {
+      "path": "data/raw/onet/core/Task Statements.txt",
+      "bytes": 2762060,
+      "sha256": "663d8e7f0d85515160a9ce43a76a50b6932c9f4173d12e408348f8246d3c8cad",
+      "source": "O*NET 30.0 August 2025 text release",
+      "source_url": "https://www.onetcenter.org/dl_files/database/db_30_0_text.zip",
+      "license": "CC BY 4.0",
+      "kind": "exact_extracted_member"
+    },
+    {
+      "path": "data/raw/onet/core/Tasks to DWAs.txt",
+      "bytes": 1229706,
+      "sha256": "fd4641aa6d0e1604b8c6e9a06e3659ffffc3e85737bc34aff6218b1eccddc6cc",
+      "source": "O*NET 30.0 August 2025 text release",
+      "source_url": "https://www.onetcenter.org/dl_files/database/db_30_0_text.zip",
+      "license": "CC BY 4.0",
+      "kind": "exact_extracted_member"
+    },
+    {
+      "path": "data/raw/onet/db_30_0_text.zip",
+      "bytes": 13462590,
+      "sha256": "b7388aadeb3edef2a59fd292ac4e9b72d3e9266c65a136b7b8cc42b23003ce5a",
+      "source": "O*NET 30.0 August 2025 text release",
+      "source_url": "https://www.onetcenter.org/dl_files/database/db_30_0_text.zip",
+      "license": "CC BY 4.0",
+      "kind": "original_archive"
+    }
+  ],
+  "validation": {
+    "onet_task_statements": 18797,
+    "onet_occupations": 1016,
+    "onet_dwa_reference_rows": 2087,
+    "onet_task_to_dwa_rows": 23851,
+    "ai4work_annotation_rows": 18797,
+    "ai4work_label_counts": {
+      "DIGITAL": 5661,
+      "PHYSICAL": 8828,
+      "UNLABELED": 4308
+    },
+    "exact_id_and_task_text_matches": 18797,
+    "missing_annotation_keys": 0,
+    "extra_annotation_keys": 0,
+    "taxonomy_domains": 23,
+    "taxonomy_occupation_titles": 1016,
+    "taxonomy_exact_occupation_title_matches": 1016,
+    "taxonomy_populated_task_entries": 844,
+    "digital_occupations": 743,
+    "digital_tasks": 5661,
+    "digital_task_dwa_links": 7136,
+    "digital_distinct_dwas": 1168,
+    "digital_distinct_occupation_dwa_pairs": 5902,
+    "digital_tasks_missing_dwa": 0,
+    "notes": "These counts are before additional occupation/sector restrictions. They are not GraphForge replication counts. Empty AI4Work labels remain UNKNOWN, not PHYSICAL."
+  },
+  "retrieved_date": "2026-12-17",
+  "attribution": {
+    "onet": "O*NET 30.0 Database, August 2025. National Center for O*NET Development; CC BY 4.0: https://www.onetcenter.org/license_db.html",
+    "ai4work": "AI4Work, zorazrw/ai4work-resources: https://github.com/zorazrw/ai4work-resources . Original repository README included. No explicit top-level license was located in retrieved tree; verify terms before redistributing outside private research."
+  }
+}

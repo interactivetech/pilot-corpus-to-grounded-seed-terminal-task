@@ -1,0 +1,25 @@
+# DRAFT. Pilot results must be used to fix the numeric token cap before run.
+experiment_id: exp1_confirmatory
+methods: [A, B, C, D, E]
+replicates: 5
+seeds_per_method_per_replicate: 20
+batch_size: 5
+candidate_multiplier: 3
+random_seeds: [301, 302, 303, 304, 305]
+generator_temperature: 0.7
+judge_temperature: 0.0
+judge_repeats: 2
+max_seed_words: 300
+quality_gate:
+  score_min_mean: 3.0
+  core_min: 2
+  core_dimensions: [authenticity, terminal_feasibility, interdependence, verifiability]
+selection:
+  quality_weight: 0.50
+  coverage_weight: 0.35
+  novelty_weight: 0.15
+  internal_gate_min: 0.60
+budget_mode: matched_candidate_attempts_and_token_cap
+max_generation_tokens_per_method_per_replicate: null
+confirmatory: true
+require_frozen_manifest: true
