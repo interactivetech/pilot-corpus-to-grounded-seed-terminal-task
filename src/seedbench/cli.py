@@ -540,10 +540,12 @@ def main(argv: Optional[list[str]] = None) -> int:
     from . import studies
     studies.add_parser(sub, "1a")
     studies.add_parser(sub, "1b")
+    from . import workflow_study
+    workflow_study.add_parser(sub)
     args = parser.parse_args(argv)
     try:
         return args.func(args)
-    except (ConfigError, ingest.IngestError) as exc:
+    except (ConfigError, ingest.IngestError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
