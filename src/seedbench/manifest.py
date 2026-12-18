@@ -219,4 +219,9 @@ def validate_freeze(run_dir: str | Path, config_path: str | Path) -> dict[str, A
         raise ValueError("confirmatory run refused: config changed since freeze")
     if freeze.get("prompt_hashes") != prompt_hashes():
         raise ValueError("confirmatory run refused: prompts changed since freeze")
+    if not freeze.get("researcher_approved"):
+        raise ValueError("confirmatory run refused: researcher approval missing")
+    source = Path(__file__).resolve().parents[2] / "data/raw/source_manifest.json"
+    if freeze.get("source_manifest_sha256") != sha256_file(source):
+        raise ValueError("confirmatory run refused: source manifest changed since freeze")
     return freeze

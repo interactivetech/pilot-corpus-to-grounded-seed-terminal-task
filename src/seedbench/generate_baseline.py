@@ -22,7 +22,7 @@ from typing import Any, Optional
 
 import numpy as np
 
-from . import candidate_quality, clustering, compose, sampling
+from . import candidate_quality, clustering, compose, sampling, grounding
 from .config import ExperimentConfig
 from .llm_client import LLMClient, LLMError
 from .manifest import RunManifest, load_prompt, render_prompt
@@ -154,11 +154,25 @@ class GenerationPipeline:
               max_tokens: int) -> dict[str, Any]:
         if not self._budget_ok(arm, replicate):
             raise GenerationError("budget_exhausted")
+        cap = self.config.max_generation_tokens_per_method_per_replicate
+        if cap is not None:
+            remaining = cap - self.tokens_used[(arm, replicate)]
+            reserve = sum(len(m["content"].encode("utf-8")) + 24 for m in messages) + 128
+            max_tokens = min(max_tokens, remaining - reserve)
+            if max_tokens <= 0:
+                raise GenerationError("budget_exhausted: insufficient token reservation")
+        import hashlib
+        key = call_key.replace(":D:", ":DE:").replace(":E:", ":DE:")
+        seed = int(hashlib.sha256(f"{self.run_seed}:{key}".encode()).hexdigest()[:8],16)
         response = self.gen.chat(messages, call_key=call_key, call_kind=kind,
-                                 temperature=temperature,
-                                 max_tokens=max_tokens, arm=arm,
-                                 replicate=replicate)
+                                  temperature=temperature, max_tokens=max_tokens,
+                                  arm=arm, replicate=replicate, seed=seed)
         self._charge(arm, replicate, response)
+        if cap is not None and not response.get("usage", {}).get("total_tokens"):
+            self.tokens_used[(arm, replicate)] = cap
+            raise GenerationError("budget_exhausted: server supplied no token usage")
+        if cap is not None and self.tokens_used[(arm, replicate)] > cap:
+            raise GenerationError("budget_exhausted: server exceeded reservation")
         return response
 
     def _taxonomy_target_text(self, selected_labels: list[dict]) -> str:
@@ -174,6 +188,7 @@ class GenerationPipeline:
     def run_arm_replicate(self, arm: str, replicate: int,
                           rng_seed: int) -> dict[str, Any]:
         cfg = self.config
+        self.run_seed = rng_seed
         n_slots = cfg.seeds_per_method_per_replicate
         total_attempts = n_slots * cfg.candidate_multiplier
         n_batches = (total_attempts + cfg.batch_size - 1) // cfg.batch_size
@@ -185,6 +200,8 @@ class GenerationPipeline:
         planner_gaps: Optional[str] = None
         budget_exhausted = False
         counter = 0
+        generated_history: list[SeedRecord] = []
+        source_history: list[dict] = []
 
         for batch in range(n_batches):
             if not self._budget_ok(arm, replicate):
@@ -195,8 +212,13 @@ class GenerationPipeline:
                 break
             try:
                 messages, provenance = self._build_batch_prompt(
-                    arm, replicate, batch, need, selected, selected_labels,
+                    arm, replicate, batch, need,
+                    generated_history if arm not in ("D", "E") else [],
+                    source_history if arm in ("D", "E") else selected_labels,
                     planner_gaps)
+                if arm in ("D", "E"):
+                    source_history.append({"domains": sorted({r["domain_id"] for r in
+                        provenance.get("source_records", []) if r.get("domain_id")})})
                 call_key = (f"{cfg.experiment_id}:{arm}:r{replicate}:"
                             f"b{batch}:gen")
                 if self.manifest.call_done(call_key):
@@ -231,6 +253,8 @@ class GenerationPipeline:
                     else:
                         bodies = []
             except (GenerationError, LLMError) as exc:
+                if "budget_exhausted" in str(exc):
+                    budget_exhausted = True
                 self._record_batch_failure(
                     candidates, arm, replicate, batch, counter, need,
                     str(exc), dup_hashes)
@@ -268,34 +292,42 @@ class GenerationPipeline:
                     **provenance,
                 )
                 if seed and not duplicate:
+                    sources = [compose.CorpusTask.model_validate(t) for t in rec.source_records]
+                    trace = grounding.trace_seed(seed.to_plain(), sources, self.taxonomy)
+                    rec.grounding_trace = trace
+                    if arm in ("D", "E") and not trace["valid_citations"]:
+                        rec.status = "schema_failure"
+                        rec.failure_codes.extend("grounding:" + e for e in trace["errors"])
+                        candidates.append(rec)
+                        continue
                     rec.seed = seed
                     rec.content_hash = content_hash(seed.to_plain())
                     dup_hashes.add(rec.content_hash)
                     rec.generator_labels = {
-                        "domains": provenance.get("source_domains", []),
-                        "occupations": provenance.get("source_occupations", []),
+                        **trace["labels"],
                         "pattern": derive_pattern_labels(seed),
                     }
                     eligible_pool.append(rec)
+                    generated_history.append(rec)
+                    selected_labels.extend({"domain": d} for d in rec.generator_labels.get("domains", []))
+                    selected_labels.extend({"occupation": o} for o in rec.generator_labels.get("occupations", []))
                 candidates.append(rec)
-            # incremental selection for A-D (history feedback); E selects last
-            if arm in ("A", "B", "C", "D") and len(selected) < n_slots:
-                chosen_ids = {c.candidate_id for c in selected}
-                pending = [c for c in eligible_pool
-                           if c.candidate_id not in chosen_ids]
-                chosen = sampling.random_select(pending, n_slots - len(selected),
-                                                rng_seed + batch)
-                for c in chosen:
-                    c.status = "selected"
-                    c.target_slot = len(selected)
-                    selected.append(c)
-                    selected_labels.append(self._labels_for(c))
+            # Account for short or malformed lists as attempted slots.
+            missing = need - min(need, len(bodies))
+            if missing:
+                self._record_batch_failure(candidates, arm, replicate, batch, counter,
+                                           missing, "short_batch", dup_hashes)
+                counter += missing
 
-        # ---- E: internal critic gate + quality/coverage/novelty selection
+        # A-D and E select only after the whole pool is frozen.
         if arm == "E":
-            candidates, selected = self._e_select(
-                candidates, replicate, rng_seed, n_slots)
-
+            candidates, selected = self._e_select(candidates, replicate, rng_seed, n_slots)
+        else:
+            selected = sampling.random_select(eligible_pool, n_slots, rng_seed)
+            for i, cand in enumerate(selected):
+                cand.status = "selected"
+                cand.target_slot = i
+                cand.selection_rank = i + 1
         # ---- slots: every planned slot gets a terminal outcome
         slots = []
         for i in range(n_slots):
@@ -332,6 +364,8 @@ class GenerationPipeline:
                 n=need, history=history,
                 gaps=planner_gaps or "(none yet; this is the first batch)")
         elif arm == "C":
+            if batch > 0:
+                planner_gaps = self._plan_gaps(arm, replicate, batch, selected)
             user = render_prompt("arm_c_user",
                 n=need, history=history,
                 gaps=planner_gaps or "(none)",
@@ -341,16 +375,12 @@ class GenerationPipeline:
             retrieval = self.retriever.retrieve_batch(selected_labels)
             user = render_prompt("arm_de_user",
                 n=need, history=history,
-                gaps=planner_gaps or self._taxonomy_target_text(selected_labels),
-                taxonomy_targets=self._taxonomy_target_text(selected_labels),
+                gaps="Source schedule is fixed across D/E; use only the current grounded evidence.",
+                taxonomy_targets="Target domains: " + "; ".join(retrieval["target_domains"]),
                 corpus_records=compose.format_corpus_records(retrieval["tasks"]))
             provenance = {
                 "source_evidence_ids": retrieval["task_ids"],
-                "source_domains": sorted({t.domain_id for t in retrieval["tasks"]
-                                          if t.domain_id}),
-                "source_occupations": sorted({t.occupation_label
-                                              for t in retrieval["tasks"]
-                                              if t.occupation_label}),
+                "source_records": [t.model_dump() for t in retrieval["tasks"]],
             }
         else:
             raise GenerationError(f"unknown arm {arm}")
@@ -429,7 +459,8 @@ class GenerationPipeline:
                 continue
             try:
                 scores = candidate_quality.score_candidate(
-                    self.gen, cand, call_key, max_tokens=1500)
+                    self.gen, cand, call_key, max_tokens=1500,
+                    chat=lambda messages, **kw: self._call("E", replicate, kw["call_key"], kw["call_kind"], messages, kw["temperature"], kw["max_tokens"]))
             except Exception as exc:  # bounded: any client/parse failure
                 cand.status = "schema_failure"
                 cand.failure_codes.append(f"critic_failure: {str(exc)[:150]}")
@@ -455,6 +486,7 @@ class GenerationPipeline:
             c.candidate_id: {
                 "domain": c.generator_labels.get("domains", []),
                 "occupation": c.generator_labels.get("occupations", []),
+                "dwa": c.generator_labels.get("dwas", []),
                 "pattern": c.generator_labels.get("pattern", []),
             } for c in valid}
         # the gate is applied inside quality_gated_select; duplicates were

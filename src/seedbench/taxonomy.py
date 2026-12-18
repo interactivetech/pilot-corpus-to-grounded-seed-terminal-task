@@ -88,6 +88,7 @@ class TaxonomyIndex:
             "domains": [f for _, f in fam_scores[:n_domains]],
             "occupations": [o for _, o in occ_scores[:n_occupations]],
             "dwa_ids": [d for _, d in dwa_scores[:n_dwas]],
+            "dwa_titles": {d: self.dwa_titles()[d] for _, d in dwa_scores[:n_dwas]},
         }
 
     def undercovered_strata(self, selected_labels: Iterable[dict[str, Any]],

@@ -42,7 +42,7 @@ def assert_payload_clean(payload: dict) -> None:
     """Hard assertion: judge payload carries no metadata leakage."""
     text = json.dumps(payload, ensure_ascii=False)
     for forbidden in ("arm", "replicate", "candidate_id", "internal_scores",
-                      "generator_labels", "source_evidence_ids", "prompt_hash",
+                      "generator_labels", "source_evidence_ids", "source_records", "grounding_trace", "prompt_hash",
                       "experiment_id", "call_id", "content_hash"):
         # keys, not substrings inside prose
         if f'"{forbidden}"' in text:

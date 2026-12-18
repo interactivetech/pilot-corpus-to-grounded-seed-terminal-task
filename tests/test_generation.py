@@ -94,13 +94,11 @@ def test_hard_total_budget(tmp_path):
                       max_generation_tokens_per_method_per_replicate=250)
     pipeline, _ = make_pipeline(tmp_path, cfg)
     result = pipeline.run_arm_replicate("A", 1, cfg.random_seeds[0])
-    # mock usage is 300 tokens/call: batch 0 admitted (0<250), batch 1 must
-    # be refused because 300 >= 250; unfilled slots stay visible
-    assert result["budget_exhausted"] is True
-    assert result["tokens_used"] == 300
-    filled = sum(1 for s in result["slots"] if s["status"] == "filled")
-    assert filled == 2  # only the first batch's candidates exist
-    assert any(s["outcome"] == "unfilled" for s in result["slots"])
+    # A conservative admission guard rejects a request that cannot fit.
+    assert result["tokens_used"] <= 250
+    assert len(result["slots"]) == 4
+    assert all(s["outcome"] == "unfilled" for s in result["slots"])
+
 
 
 def test_deterministic_replay(tmp_path):

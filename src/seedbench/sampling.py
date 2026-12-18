@@ -25,7 +25,7 @@ import numpy as np
 
 from .schemas import SeedRecord, content_hash
 
-AXES = ("domain", "occupation", "pattern")
+AXES = ("domain", "occupation", "dwa", "pattern")
 
 
 def filter_eligible(candidates: Sequence[SeedRecord],
@@ -69,7 +69,7 @@ def coverage_gain(counts: dict[str, dict[str, int]],
         cand_labels = candidate_labels.get(axis, [])
         if not cand_labels:
             continue
-        gains = [1.0 / (1.0 + counts[axis].get(lbl, 0)) for lbl in cand_labels]
+        gains = [1.0 / (1.0 + counts.get(axis, {}).get(lbl, 0)) for lbl in cand_labels]
         axis_gains.append(sum(gains) / len(gains))
     if not axis_gains:
         return 0.0
@@ -105,7 +105,9 @@ def quality_gated_select(
         best: Optional[tuple[tuple[float, str], SeedRecord, dict]] = None
         for cand in remaining:
             q_raw = float(cand.internal_scores["internal_score"])  # type: ignore
-            q_norm = q_raw / 4.0  # normalize 0-4 weighted mean to [0,1]
+            q_norm = q_raw  # critic already returns a normalized [0,1] score
+            if not 0 <= q_norm <= 1:
+                raise ValueError("internal_score must be normalized to [0,1]")
             cov = coverage_gain(counts, candidate_labels[cand.candidate_id])
             emb = embeddings.get(cand.candidate_id)
             if emb is not None and selected_embeddings:
@@ -134,7 +136,7 @@ def quality_gated_select(
             selected_embeddings.append(emb)
         for axis in AXES:
             for lbl in candidate_labels[cand.candidate_id].get(axis, []):
-                counts[axis][lbl] = counts[axis].get(lbl, 0) + 1
+                counts[axis][lbl] = counts.get(axis, {}).get(lbl, 0) + 1
         audit.append({"candidate_id": cand.candidate_id, **components})
 
     for cand in remaining:

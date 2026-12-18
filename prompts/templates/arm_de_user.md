@@ -19,3 +19,4 @@ Rules for grounded composition:
 
 Source task statements:
 {corpus_records}
+Use the exact canonical occupation title provided with each cited record. Every role must have at least one matching citation from this batch. Do not add unsupported roles merely to satisfy the role count. A shared DWA or similar wording does NOT prove a professional handoff: identify each proposed dependency as a hypothesis in assumptions. Prefer a coherent workflow with concrete shared artifacts and consequences; if no defensible composition exists, return fewer seeds rather than inventing facts.

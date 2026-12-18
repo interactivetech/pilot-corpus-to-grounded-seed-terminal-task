@@ -80,8 +80,10 @@ def aggregate_seed_observations(data: dict[str, Any],
                     for jrec in judge_by_blind.get(obs_blind, []):
                         if jrec.get("status") == "parsed" and jrec.get("parsed"):
                             from .schemas import JudgeScores
-                            repeats.append(JudgeScores.model_validate(
-                                jrec["parsed"]))
+                            parsed = dict(jrec["parsed"])
+                            if "adjudicated_hard_flags" in jrec:
+                                parsed["hard_flags"] = jrec["adjudicated_hard_flags"]
+                            repeats.append(JudgeScores.model_validate(parsed))
                 agg = aggregate_judge(repeats, gate) if repeats else None
                 observations.append({
                     "arm": arm, "replicate": rep,
@@ -143,11 +145,12 @@ def coverage_tables(observations: list[dict[str, Any]]) -> dict[str, Any]:
         unmapped = 0
         for o in subset:
             lab = o.get("labels") or {}
-            if not lab.get("valid") and not lab.get("primary_domain"):
+            if not lab.get("valid") or not lab.get("primary_domain"):
                 unmapped += 1
+            domains = set(lab.get("participant_domains", []) or [])
             if lab.get("primary_domain"):
-                domain_counts[lab["primary_domain"]] += 1
-            for d in lab.get("participant_domains", []) or []:
+                domains.add(lab["primary_domain"])
+            for d in domains - {None}:
                 domain_counts[d] += 1
             for occ in lab.get("occupations", []) or []:
                 occ_counts[occ] += 1
@@ -312,7 +315,7 @@ def _single_coverage(subset: list[dict]) -> dict:
     unmapped = 0
     for o in subset:
         lab = o.get("labels") or {}
-        if not lab.get("valid") and not lab.get("primary_domain"):
+        if not lab.get("valid") or not lab.get("primary_domain"):
             unmapped += 1
         if lab.get("primary_domain"):
             domain_counts[lab["primary_domain"]] += 1

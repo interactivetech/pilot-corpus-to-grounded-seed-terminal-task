@@ -223,6 +223,8 @@ class SeedRecord(BaseModel):
     usage: dict[str, Any] = Field(default_factory=dict)
     latency_ms: Optional[float] = None
     source_evidence_ids: list[str] = Field(default_factory=list)
+    source_records: list[dict[str, Any]] = Field(default_factory=list)
+    grounding_trace: dict[str, Any] = Field(default_factory=dict)
     generator_labels: dict[str, Any] = Field(default_factory=dict)
     internal_scores: Optional[dict[str, Any]] = None
     cluster_id: Optional[str] = None

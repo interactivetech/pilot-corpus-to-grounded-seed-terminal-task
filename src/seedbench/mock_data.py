@@ -148,6 +148,17 @@ class CyclingMockTransport(MockTransport):
         self.calls.append((call_key, request))
         if ":gen" in call_key and "repair" not in call_key:
             body = mock_seed_batch(self.batch_size, self._gen_offset)
+            if ":D:" in call_key or ":E:" in call_key:
+                import re
+                refs = re.findall(r"\[(TS-[\d.\-]+)\] occupation=(.*?) domain=", request["messages"][-1]["content"])
+                if refs:
+                    seeds = json.loads(body)
+                    for seed in seeds:
+                        for i, role in enumerate(seed["roles"]):
+                            cite, occ = refs[i % len(refs)]
+                            role["occupation"] = occ
+                            role["responsibilities"] += f" [{cite}]"
+                    body = json.dumps(seeds)
             self._gen_offset += self.batch_size
         elif ":planner" in call_key:
             body = mock_planner()

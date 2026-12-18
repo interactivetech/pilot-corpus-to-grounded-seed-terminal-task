@@ -16,8 +16,8 @@ from .schemas import seed_body_word_count
 
 # strings that would reveal the generating method or leak pipeline internals
 _LEAK_PATTERNS = (
-    re.compile(r"\bTS-\d{2}-\d{4}\.\d{2}-\d+\b"),          # corpus citations
     re.compile(r"\[TS-[^\]]*\]"),
+    re.compile(r"\bTS-\d{2}-\d{4}\.\d{2}-\d+\b"),          # corpus citations
     re.compile(r"O\*NET[- ]SOC", re.IGNORECASE),
     re.compile(r"\b\d{2}-\d{4}\.\d{2}\b"),                  # raw SOC codes
     re.compile(r"\barm\s*[A-E]\b"),
@@ -55,7 +55,7 @@ def normalize_for_judge(seed_body: dict[str, Any], max_words: int) -> dict:
     body = json.loads(json.dumps(seed_body))  # deep copy via JSON
     # strip any metadata-like keys that must never reach the judge
     for key in ("arm", "replicate", "candidate_id", "internal_scores",
-                "generator_labels", "source_evidence_ids", "cluster_id",
+                "generator_labels", "source_evidence_ids", "source_records", "grounding_trace", "cluster_id",
                 "selection_rank", "target_slot", "content_hash", "status",
                 "failure_codes", "repairs", "usage", "latency_ms", "rng_seed",
                 "experiment_id", "batch", "raw_body"):

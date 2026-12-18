@@ -48,48 +48,53 @@ class CorpusRetriever:
                        avoid_occupations: Optional[set[str]] = None,
                        ) -> dict[str, Any]:
         """Deterministic bounded retrieval for one composition batch."""
-        strata = self.taxonomy.undercovered_strata(selected_labels, top_k=3)
-        target_domains = [s["label"] for s in strata
-                          if s["stratum"] == "domain" and s["label"]]
-        # occupations: sample within target domains when possible
-        n_occ = 2
-        if target_domains:
-            domain_occs = [
-                o for o in self.occupations
-                if self.pool_by_occ_domain(o) in target_domains]
-            rng = random.Random(self.rng.random())
-            occs = rng.sample(
-                domain_occs or self.occupations,
-                min(n_occ, len(domain_occs or self.occupations)))
-        else:
-            occs = self._sample_target_occupations(n_occ, avoid_occupations or set())
-        tasks: list[CorpusTask] = []
-        for occ in sorted(occs):
-            bucket = sorted(self.by_occupation.get(occ, []),
-                            key=lambda r: r.source_task_id)
-            if not bucket:
+        # Scheduler uses eligible domains, randomizes ties, and tracks source
+        # coverage independently of generated candidates.
+        from collections import Counter
+        counts = Counter(d for row in selected_labels for d in
+                         (row.get("domains") or [row.get("domain")]) if d)
+        eligible = sorted({self.pool_by_occ_domain(o) for o in self.occupations})
+        if not eligible:
+            return {"strata": [], "target_domains": [], "tasks": [], "task_ids": []}
+        min_count = min(counts[d] for d in eligible)
+        target = self.rng.choice([d for d in eligible if counts[d] == min_count])
+        anchor_occ = self.rng.choice([o for o in self.occupations
+                                       if self.pool_by_occ_domain(o) == target])
+        anchor = self.rng.choice(sorted(self.by_occupation[anchor_occ],
+                                        key=lambda r: r.source_task_id))
+        # Lexical/DWA affinity is a retrieval heuristic, not a proven workflow.
+        tokens = self.taxonomy._normalize(anchor.statement)
+        dwas = set(anchor.dwa_ids)
+        ranked = []
+        for rec in self.pool:
+            if rec.source_task_id == anchor.source_task_id:
                 continue
-            rng = random.Random(f"{self.rng.random()}:{occ}")
-            take = bucket if len(bucket) <= 2 else rng.sample(bucket, 2)
-            tasks.extend(sorted(take, key=lambda r: r.source_task_id))
-        # top up to the bounded maximum with complementary same-family tasks
-        if len(tasks) < MAX_TASKS_PER_BATCH:
-            families = {self.pool_by_occ_domain(t.occupation_id or "")
-                        for t in tasks}
-            extra = [t for t in sorted(self.pool, key=lambda r: r.source_task_id)
-                     if t not in tasks
-                     and self.pool_by_occ_domain(t.occupation_id or "") in families]
-            rng = random.Random(self.rng.random())
-            tasks.extend(rng.sample(extra, min(MAX_TASKS_PER_BATCH - len(tasks),
-                                               len(extra))))
-        tasks = tasks[:MAX_TASKS_PER_BATCH]
-        return {
-            "strata": strata,
-            "target_domains": target_domains,
-            "tasks": tasks,
-            "task_ids": [t.source_task_id for t in tasks],
-        }
-
+            rt = self.taxonomy._normalize(rec.statement)
+            overlap = len(tokens & rt) / max(1, (len(tokens)*len(rt))**0.5)
+            shared_dwa = bool(dwas & set(rec.dwa_ids))
+            score = overlap + 0.25 * shared_dwa
+            if score > 0:
+                ranked.append((score, self.rng.random(), rec))
+        ranked.sort(key=lambda x: (-x[0], x[1], x[2].source_task_id))
+        tasks = [anchor]
+        represented = {anchor.occupation_id}
+        for _, _, rec in ranked:
+            if rec.occupation_id not in represented:
+                tasks.append(rec)
+                represented.add(rec.occupation_id)
+            if len(tasks) >= min(3, MAX_TASKS_PER_BATCH):
+                break
+        for _, _, rec in ranked:
+            if len(tasks) >= MAX_TASKS_PER_BATCH:
+                break
+            if rec not in tasks:
+                tasks.append(rec)
+        # A tiny fixture may have no affinity; don't invent supporting links.
+        return {"strata": [{"stratum":"domain","label":target,"count":counts[target]}],
+                "target_domains": [target], "tasks": tasks,
+                "task_ids": [t.source_task_id for t in tasks],
+                "anchor_id": anchor.source_task_id,
+                "retrieval_method": "shared_task_terms_and_dwa_affinity"}
     def pool_by_occ_domain(self, occupation_id: str) -> str:
         if occupation_id not in self._domain_cache:
             rec = next((r for r in self.pool
